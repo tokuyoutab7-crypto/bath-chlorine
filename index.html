@@ -1,0 +1,2328 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>浴槽 残留塩素濃度管理</title>
+  <style>
+    :root {
+      --primary: #0369a1;
+      --primary-dark: #075985;
+      --primary-light: #0284c7;
+      --primary-soft: #e0f2fe;
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --warn: #d97706;
+      --warn-bg: #fef3c7;
+      --ok: #15803d;
+      --ok-bg: #dcfce7;
+      --radius: 12px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Yu Gothic UI", "Meiryo", "Hiragino Kaku Gothic ProN", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--primary); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .topbar {
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    }
+    .topbar-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.22rem;
+      font-weight: 700;
+    }
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .container { max-width: 1180px; margin: 0 auto; padding: 20px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 15px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.15s, transform 0.05s, border-color 0.15s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); text-decoration: none; }
+    .btn-white { background: #fff; color: var(--primary-dark); border-color: rgba(255,255,255,0.4); }
+    .btn-white:hover { background: #f0f9ff; text-decoration: none; }
+    .btn-outline { background: #fff; color: var(--text); border-color: var(--border); }
+    .btn-outline:hover { background: #f8fafc; text-decoration: none; }
+    .btn-danger-outline { background: #fff; color: var(--danger); border-color: #fca5a5; }
+    .btn-danger-outline:hover { background: var(--danger-bg); }
+    .btn-sm { padding: 5px 10px; font-size: 0.82rem; border-radius: 6px; }
+
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      border: 1px solid #e2e8f0;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .card-title { margin: 0; font-size: 1.06rem; font-weight: 700; }
+
+    .sync-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      margin-bottom: 18px;
+      font-size: 0.9rem;
+      border: 1px solid transparent;
+    }
+    .sync-ok { background: #f0f9ff; border-color: #bae6fd; color: #075985; }
+    .sync-success { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+    .sync-warn { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+    .sync-danger { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+
+    /* Bath summary cards */
+    .bath-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .bath-card {
+      background: var(--surface);
+      border-radius: 14px;
+      border: 1px solid #e2e8f0;
+      box-shadow: var(--shadow);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .bath-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .bath-name { font-size: 1.35rem; font-weight: 800; color: var(--text); margin: 0; }
+    .bath-meta { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+    .bath-latest-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .bath-val { font-size: 2.1rem; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .bath-val small { font-size: 0.88rem; font-weight: 700; color: var(--muted); margin-left: 4px; }
+    .bath-card-foot { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      border: 1px solid #e2e8f0;
+      box-shadow: var(--shadow);
+    }
+    .kpi-label { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
+    .kpi-value { font-size: 1.6rem; font-weight: 800; margin-top: 2px; }
+    .kpi-value small { font-size: 0.86rem; font-weight: 600; color: var(--muted); margin-left: 3px; }
+    .kpi-ok .kpi-value { color: var(--ok); }
+    .kpi-danger .kpi-value { color: var(--danger); }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-ok { background: var(--ok-bg); color: var(--ok); }
+    .badge-warn { background: var(--warn-bg); color: #92400e; }
+    .badge-danger { background: var(--danger-bg); color: #991b1b; }
+    .badge-info { background: var(--primary-soft); color: var(--primary-dark); }
+    .badge-neutral { background: #e2e8f0; color: #334155; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.91rem; }
+    th, td {
+      padding: 10px 11px;
+      text-align: left;
+      border-bottom: 1px solid #e2e8f0;
+      vertical-align: middle;
+    }
+    th {
+      background: #f8fafc;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.83rem;
+      white-space: nowrap;
+    }
+    tr:hover td { background: #f8fafc; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .val-cell { font-size: 1.08rem; font-weight: 800; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 500px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.2);
+    }
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-header h3 { margin: 0; font-size: 1.06rem; }
+    .modal-body { padding: 20px; }
+    .modal-footer {
+      padding: 14px 20px;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .form-group { margin-bottom: 14px; }
+    .form-group label {
+      display: block;
+      font-size: 0.86rem;
+      font-weight: 700;
+      margin-bottom: 5px;
+      color: #334155;
+    }
+    .form-control {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.96rem;
+      font-family: inherit;
+      background: #fff;
+    }
+    .form-control:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(3, 105, 161, 0.15);
+    }
+    .form-hint { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 2000;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+      max-width: 92vw;
+      text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .loading-box {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .spinner {
+      width: 36px;
+      height: 36px;
+      border: 4px solid #cbd5e1;
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      margin: 0 auto 14px;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ==================== Mobile View ==================== */
+    .mobile-shell { max-width: 520px; margin: 0 auto; padding: 14px 14px 44px; }
+    .mobile-header {
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .mobile-bath-card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      border: 1px solid #e2e8f0;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+    .mobile-bath-name { font-size: 1.65rem; font-weight: 900; margin: 0 0 6px; color: var(--primary-dark); }
+    .mobile-std-pill {
+      display: inline-block;
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      border: 1px solid #7dd3fc;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .mobile-latest-strip {
+      background: #f8fafc;
+      border-radius: 10px;
+      padding: 10px 12px;
+      border: 1px solid #e2e8f0;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .stepper { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 12px 0; }
+    .stepper-btn {
+      width: 58px;
+      height: 58px;
+      border-radius: 14px;
+      border: 2px solid var(--border);
+      background: #fff;
+      font-size: 1.25rem;
+      font-weight: 800;
+      cursor: pointer;
+      color: var(--text);
+      font-family: inherit;
+    }
+    .stepper-btn:active { background: #e2e8f0; }
+    .stepper-input {
+      width: 136px;
+      height: 58px;
+      text-align: center;
+      font-size: 2rem;
+      font-weight: 900;
+      border: 2px solid var(--primary);
+      border-radius: 14px;
+      font-family: inherit;
+      color: var(--text);
+    }
+    .quick-vals { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 14px; }
+    .quick-val-btn {
+      padding: 11px 2px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      font-weight: 800;
+      font-size: 0.96rem;
+      cursor: pointer;
+      font-family: inherit;
+      color: var(--text);
+    }
+    .quick-val-btn.in-range { border-color: #86efac; background: #f0fdf4; color: #166534; }
+    .quick-val-btn.out-low { border-color: #fca5a5; background: #fef2f2; color: #991b1b; }
+    .quick-val-btn.out-high { border-color: #fcd34d; background: #fffbeb; color: #92400e; }
+    .quick-val-btn:active { transform: scale(0.96); }
+
+    .eval-preview {
+      text-align: center;
+      font-size: 0.96rem;
+      font-weight: 800;
+      padding: 11px 12px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+      border: 1.5px solid #e2e8f0;
+      background: #f8fafc;
+      color: var(--muted);
+    }
+    .eval-ok { background: #dcfce7; border-color: #86efac; color: #15803d; }
+    .eval-low { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+    .eval-high { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
+
+    .memo-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .memo-chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #334155;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .memo-chip:active { background: #e2e8f0; }
+
+    /* 6-slot timing selector (AM/PM x3) */
+    .timing-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 10px 10px 12px;
+      margin-bottom: 14px;
+    }
+    .timing-row {
+      display: grid;
+      grid-template-columns: 44px 1fr 1fr 1fr;
+      gap: 6px;
+      align-items: center;
+    }
+    .timing-row + .timing-row { margin-top: 6px; }
+    .timing-group-lbl {
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-align: center;
+      padding: 6px 2px;
+      border-radius: 7px;
+      color: #fff;
+    }
+    .tg-am { background: #0284c7; }
+    .tg-pm { background: #0369a1; }
+    .timing-btn {
+      padding: 9px 4px;
+      border-radius: 9px;
+      border: 2px solid #cbd5e1;
+      background: #fff;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #334155;
+      cursor: pointer;
+      font-family: inherit;
+      text-align: center;
+      position: relative;
+    }
+    .timing-btn.done { background: #f0fdf4; border-color: #86efac; color: #166534; }
+    .timing-btn.active {
+      background: #0369a1;
+      border-color: #075985;
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(3, 105, 161, 0.28);
+    }
+
+    .submit-big {
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: 14px;
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #fff;
+      cursor: pointer;
+      font-family: inherit;
+      background: var(--primary);
+      margin-top: 6px;
+    }
+    .submit-big:hover { background: var(--primary-dark); }
+    .submit-big:disabled { opacity: 0.6; cursor: not-allowed; }
+    .submit-warn { background: #b91c1c; }
+    .submit-warn:hover { background: #991b1b; }
+
+    .mobile-list-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 18px;
+      background: #fff;
+      border-radius: 14px;
+      border: 1.5px solid #e2e8f0;
+      margin-bottom: 12px;
+      color: var(--text);
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      width: 100%;
+      text-align: left;
+      font-family: inherit;
+    }
+    .mobile-list-item:hover { border-color: var(--primary); }
+
+    /* ==================== QR Print View ==================== */
+    .print-grid { display: grid; gap: 18px; }
+    .print-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+    .print-grid.cols-1 { grid-template-columns: 1fr; max-width: 680px; margin: 0 auto; }
+    .print-grid.cols-poster { grid-template-columns: 1fr; max-width: 720px; margin: 0 auto; gap: 28px; }
+
+    .qr-card {
+      background: #fff;
+      border: 2.5px solid #0f172a;
+      border-radius: 14px;
+      padding: 18px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .qr-card-title {
+      font-size: 1.55rem;
+      font-weight: 900;
+      border-bottom: 3px solid var(--primary);
+      padding-bottom: 8px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      color: #0f172a;
+    }
+    .qr-card-body { display: flex; align-items: center; gap: 18px; }
+    .qr-svg-wrap {
+      width: 180px;
+      height: 180px;
+      flex-shrink: 0;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 3px;
+      background: #fff;
+    }
+    .cols-1 .qr-svg-wrap { width: 210px; height: 210px; }
+    .qr-svg-wrap svg { width: 100%; height: 100%; display: block; }
+    .qr-info { flex: 1; min-width: 0; }
+    .qr-note-box {
+      background: #f0f9ff;
+      border: 1.5px solid var(--primary);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    .qr-note-label { font-size: 0.74rem; font-weight: 700; color: var(--primary-dark); }
+    .qr-note-text { font-size: 1.08rem; font-weight: 800; color: #0f172a; margin-top: 2px; }
+    .qr-guide { font-size: 0.88rem; color: #1e293b; line-height: 1.55; font-weight: 600; }
+    .qr-url-mini { font-size: 0.66rem; color: #64748b; margin-top: 6px; }
+
+    /* A4 ポスター（1浴室1枚）レイアウト */
+    .cols-poster .qr-card {
+      padding: 28px 32px;
+      border: 3px solid var(--primary-dark);
+      border-radius: 18px;
+    }
+    .cols-poster .qr-card-title {
+      background: var(--primary);
+      color: #fff;
+      padding: 16px 22px;
+      border-radius: 12px;
+      border-bottom: none;
+      margin-bottom: 24px;
+      font-size: 2.2rem;
+      align-items: center;
+    }
+    .cols-poster .qr-card-title .qr-sub-tag {
+      color: #e0f2fe !important;
+      font-size: 1.05rem !important;
+    }
+    .cols-poster .qr-card-body {
+      flex-direction: column;
+      text-align: center;
+      gap: 22px;
+    }
+    .cols-poster .qr-svg-wrap {
+      width: 300px;
+      height: 300px;
+      border: 2px solid #cbd5e1;
+      padding: 6px;
+      margin: 0 auto;
+    }
+    .cols-poster .qr-info { width: 100%; }
+    .cols-poster .qr-note-box {
+      padding: 14px 18px;
+      margin-bottom: 16px;
+      border-width: 2px;
+    }
+    .cols-poster .qr-note-label { font-size: 0.9rem; }
+    .cols-poster .qr-note-text { font-size: 1.5rem; margin-top: 4px; }
+    .cols-poster .qr-guide {
+      font-size: 1.12rem;
+      line-height: 1.8;
+      text-align: left;
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 14px 20px;
+    }
+    .cols-poster .qr-url-mini { font-size: 0.82rem; margin-top: 12px; }
+
+    /* ==================== Monthly A4 Report View ==================== */
+    .report-page {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 18px 20px;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow);
+      max-width: 820px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .report-title-bar {
+      background: var(--primary);
+      color: #fff;
+      padding: 8px 14px;
+      font-size: 1.08rem;
+      font-weight: 800;
+      border-radius: 4px 4px 0 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .report-meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 86px 86px;
+      border: 1px solid #64748b;
+      border-top: none;
+      margin-bottom: 8px;
+      font-size: 0.82rem;
+    }
+    .report-meta-left {
+      padding: 6px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 3px;
+      border-right: 1px solid #64748b;
+    }
+    .report-stamp {
+      border-right: 1px solid #64748b;
+      display: flex;
+      flex-direction: column;
+    }
+    .report-stamp:last-child { border-right: none; }
+    .report-stamp-head {
+      background: #f1f5f9;
+      text-align: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 4px;
+      border-bottom: 1px solid #94a3b8;
+    }
+    .report-stamp-box { height: 42px; }
+
+    .report-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.72rem;
+      table-layout: fixed;
+    }
+    .report-table th, .report-table td {
+      border: 1px solid #94a3b8;
+      padding: 2.5px 3px;
+      line-height: 1.25;
+    }
+    .report-table th {
+      background: #0369a1;
+      color: #fff;
+      text-align: center;
+      font-size: 0.71rem;
+      padding: 3.5px 2px;
+    }
+    .report-table th.th-am-top { background: #0284c7; }
+    .report-table th.th-am-sub { background: #0ea5e9; }
+    .report-table th.th-pm-top { background: #0369a1; }
+    .report-table th.th-pm-sub { background: #0284c7; }
+    .report-table td.c-day, .report-table td.c-dow, .report-table td.c-slot, .report-table td.c-judge {
+      text-align: center;
+    }
+    .report-table td.c-day { font-weight: 700; }
+    .report-table td.c-slot { font-weight: 700; font-variant-numeric: tabular-nums; font-size: 0.69rem; word-break: break-all; }
+    .report-table tr.row-sat td { background: #eff6ff; }
+    .report-table tr.row-sun td { background: #fef2f2; }
+    .report-table td.cell-low { background: #fee2e2 !important; color: #991b1b !important; font-weight: 800; }
+    .report-table td.cell-high { background: #fef3c7 !important; color: #92400e !important; font-weight: 800; }
+    .report-table td.cell-ok { background: #dcfce7 !important; color: #15803d !important; font-weight: 800; }
+    .report-table td.c-memo { font-size: 0.67rem; word-break: break-word; }
+    .report-foot {
+      margin-top: 6px;
+      font-size: 0.72rem;
+      color: #475569;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    @page { size: A4 portrait; margin: 8mm; }
+
+    @media print {
+      body { background: #fff; }
+      .no-print { display: none !important; }
+      .container { max-width: none; padding: 0; margin: 0; }
+      .qr-card { box-shadow: none; border-width: 1.8px; }
+      .cols-poster { max-width: none; gap: 0; }
+      .cols-poster .qr-card {
+        page-break-after: always;
+        break-after: page;
+        min-height: 258mm;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      .cols-poster .qr-card:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+      .cols-poster .qr-card-title, .cols-poster .qr-guide {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .report-page {
+        box-shadow: none;
+        border: none;
+        padding: 0;
+        margin: 0;
+        max-width: none;
+        page-break-after: always;
+        break-after: page;
+      }
+      .report-page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+      .report-title-bar, .report-table th, .report-table td, .qr-note-box, .report-stamp-head {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .report-table th, .report-table td { padding: 2px 2.5px; font-size: 7.8pt; }
+      .report-table td.c-slot { font-size: 7.5pt; }
+      .report-table td.c-memo { font-size: 7pt; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Loading View -->
+  <div id="loadingView" class="loading-box">
+    <div class="spinner"></div>
+    <div>データを読み込んでいます...</div>
+  </div>
+
+  <!-- ==================== 1. PC管理画面 ==================== -->
+  <div id="viewAdmin" style="display:none;">
+    <header class="topbar">
+      <div class="topbar-title">
+        <span>🛁</span>
+        <span id="facilityTitle">浴槽 残留塩素濃度管理</span>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-white" onclick="switchView('report')">📄 月間記録表（印刷）</button>
+        <button class="btn btn-white" onclick="switchView('print')">🖨️ QRコード印刷</button>
+        <button class="btn btn-white" onclick="switchView('mobileList')">📱 スマホ入力画面</button>
+        <a id="sheetLinkBtn" class="btn btn-white" href="#" target="_blank" rel="noopener">📗 スプレッドシート</a>
+        <button class="btn btn-white" id="excelDlBtn" onclick="downloadExcelNow()">📊 Excelダウンロード</button>
+        <button class="btn btn-white" onclick="openSettingsModal()">⚙️ 設定</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <div class="sync-bar sync-ok">
+        <div>
+          <strong>🌐 Android・iPhone完全対応版 ／ Googleスプレッドシートとリアルタイム連携中</strong>
+          <div style="font-size:0.82rem;opacity:0.92;margin-top:2px;">
+            基準値：<strong id="stdRangeDisp">0.4〜1.0 mg/L</strong> ／ 24時間スマホQR登録OK ／ 最終読込: <span id="lastLoadTime">-</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button class="btn btn-outline btn-sm" onclick="refreshState()">↻ 最新に更新</button>
+        </div>
+      </div>
+
+      <!-- 浴室カード一覧（機械浴・普通浴） -->
+      <div id="bathCardsGrid" class="bath-grid"></div>
+
+      <!-- 今月のKPI -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">表示月の測定回数</div>
+          <div class="kpi-value" id="kpiMonthTotal">0<small>回</small></div>
+        </div>
+        <div class="kpi-card kpi-ok">
+          <div class="kpi-label">基準内（適正）</div>
+          <div class="kpi-value" id="kpiMonthOk">0<small>回</small></div>
+        </div>
+        <div class="kpi-card kpi-danger">
+          <div class="kpi-label">基準外（低濃度・高濃度）</div>
+          <div class="kpi-value" id="kpiMonthOut">0<small>回</small></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">登録浴室数</div>
+          <div class="kpi-value" id="kpiBathCount">2<small>カ所</small></div>
+        </div>
+      </div>
+
+      <!-- 月別測定履歴テーブル -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">🕒 残留塩素濃度 測定履歴</h2>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <select id="adminMonthSelect" class="form-control" style="width:auto;padding:6px 10px;" onchange="changeSelectedMonth(this.value)"></select>
+            <select id="adminBathFilter" class="form-control" style="width:auto;padding:6px 10px;" onchange="renderAdminHistory()">
+              <option value="">すべての浴室</option>
+            </select>
+            <button class="btn btn-primary btn-sm" onclick="switchView('report')">📄 この月をA4印刷</button>
+            <button class="btn btn-outline btn-sm" onclick="openBathModal()">＋ 浴室を追加</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>測定日</th>
+                <th>時刻</th>
+                <th>浴室</th>
+                <th>区分</th>
+                <th class="num">残留塩素濃度</th>
+                <th>判定</th>
+                <th>測定者</th>
+                <th>備考</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="historyTbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== 2. スマホ入力画面 ==================== -->
+  <div id="viewMobile" style="display:none;">
+    <header class="mobile-header">
+      <div style="font-weight:800;font-size:1rem;" id="mFacility">浴槽 残留塩素濃度管理</div>
+      <button class="btn btn-white btn-sm" onclick="switchView('mobileList')">浴室一覧</button>
+    </header>
+
+    <main class="mobile-shell">
+      <!-- 浴室選択 -->
+      <div id="mobileListSection" style="display:none;">
+        <h2 style="margin:6px 0 12px;font-size:1.12rem;">🛁 測定する浴室を選択してください</h2>
+        <div id="mobileBathList"></div>
+        <div style="text-align:center;margin-top:20px;">
+          <button class="btn btn-outline btn-sm" onclick="switchView('admin')">PC管理画面を開く</button>
+        </div>
+      </div>
+
+      <!-- 個別浴室 測定入力 -->
+      <div id="mobileBathSection" style="display:none;">
+        <div class="mobile-bath-card">
+          <h1 class="mobile-bath-name" id="mBathName">-</h1>
+          <div class="mobile-std-pill" id="mStdPill">基準値：0.4〜1.0 mg/L</div>
+          <div class="mobile-latest-strip" id="mLatestStrip">最新の測定記録はまだありません</div>
+        </div>
+
+        <div id="undoBanner" class="sync-bar sync-success" style="display:none;margin-bottom:14px;">
+          <div>
+            <strong id="undoSummary">登録しました</strong>
+            <div style="font-size:0.78rem;">Googleスプレッドシート＆月間表に反映済み</div>
+          </div>
+          <button class="btn btn-outline btn-sm" id="undoBtn" onclick="undoLastRec()">取り消す</button>
+        </div>
+
+        <div class="card" style="padding:16px;">
+          <div style="font-size:0.86rem;font-weight:800;color:#334155;margin-bottom:6px;text-align:center;">
+            ① 測定タイミングを選択（自動判定済）
+          </div>
+          <div class="timing-box" id="timingSelector">
+            <div class="timing-row">
+              <div class="timing-group-lbl tg-am">午前</div>
+              <button type="button" class="timing-btn" data-timing="am_before" onclick="selectTiming('am_before')">入浴前</button>
+              <button type="button" class="timing-btn" data-timing="am_mid" onclick="selectTiming('am_mid')">途中</button>
+              <button type="button" class="timing-btn" data-timing="am_after" onclick="selectTiming('am_after')">入浴後</button>
+            </div>
+            <div class="timing-row">
+              <div class="timing-group-lbl tg-pm">午後</div>
+              <button type="button" class="timing-btn" data-timing="pm_before" onclick="selectTiming('pm_before')">入浴前</button>
+              <button type="button" class="timing-btn" data-timing="pm_mid" onclick="selectTiming('pm_mid')">途中</button>
+              <button type="button" class="timing-btn" data-timing="pm_after" onclick="selectTiming('pm_after')">入浴後</button>
+            </div>
+          </div>
+
+          <div style="text-align:center;font-size:0.9rem;font-weight:800;color:#334155;">
+            ② 残留塩素濃度（mg/L）を入力
+          </div>
+
+          <div class="stepper">
+            <button type="button" class="stepper-btn" onclick="stepChlorine(-0.1)">−0.1</button>
+            <input type="number" inputmode="decimal" step="0.05" min="0" max="20" id="valInput" class="stepper-input" placeholder="0.6" oninput="updateEvalPreview()">
+            <button type="button" class="stepper-btn" onclick="stepChlorine(0.1)">＋0.1</button>
+          </div>
+
+          <div class="quick-vals" id="quickValsGrid"></div>
+
+          <div class="eval-preview" id="evalPreview">数値をタップまたは入力してください</div>
+
+          <div class="form-group">
+            <label for="staffInput">測定者（任意）</label>
+            <input id="staffInput" class="form-control" placeholder="例：山田（前回入力を自動で記憶します）">
+          </div>
+
+          <div class="form-group">
+            <label for="memoInput">備考（任意）</label>
+            <input id="memoInput" class="form-control" placeholder="例：入浴前、塩素追加後など">
+            <div class="memo-chips">
+              <button type="button" class="memo-chip" onclick="appendMemo('塩素追加後')">塩素追加後</button>
+              <button type="button" class="memo-chip" onclick="appendMemo('再測定')">再測定</button>
+              <button type="button" class="memo-chip" onclick="appendMemo('換水後')">換水後</button>
+              <button type="button" class="memo-chip" onclick="appendMemo('清掃後')">清掃後</button>
+            </div>
+          </div>
+
+          <details style="margin-bottom:14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;">
+            <summary style="cursor:pointer;font-size:0.84rem;font-weight:700;color:#475569;">
+              🕒 測定日時を変更する（通常は現在時刻が自動で入ります）
+            </summary>
+            <div class="form-row" style="margin-top:10px;">
+              <div>
+                <label for="dateInput" style="font-size:0.78rem;font-weight:700;color:#475569;display:block;margin-bottom:4px;">測定日</label>
+                <input id="dateInput" type="date" class="form-control" style="padding:7px 8px;">
+              </div>
+              <div>
+                <label for="timeInput" style="font-size:0.78rem;font-weight:700;color:#475569;display:block;margin-bottom:4px;">測定時刻</label>
+                <input id="timeInput" type="time" class="form-control" style="padding:7px 8px;">
+              </div>
+            </div>
+          </details>
+
+          <button type="button" id="submitBtn" class="submit-big" onclick="submitMeasurement()">
+            測定値を登録する
+          </button>
+        </div>
+
+        <div class="card" style="padding:16px;">
+          <div class="card-header" style="margin-bottom:8px;">
+            <h3 class="card-title" style="font-size:0.98rem;">🕒 この浴室の最近の測定履歴</h3>
+          </div>
+          <div id="mBathHistoryList" style="font-size:0.86rem;"></div>
+        </div>
+
+        <div style="text-align:center;">
+          <button class="btn btn-outline" style="width:100%;" onclick="switchView('mobileList')">🛁 他の浴室に切り替える</button>
+        </div>
+      </div>
+
+      <div id="mobileErrorSection" class="card" style="display:none;text-align:center;padding:30px 18px;">
+        <div style="font-size:2rem;margin-bottom:8px;">⚠️</div>
+        <div style="font-weight:700;margin-bottom:16px;">浴室が見つかりませんでした</div>
+        <button class="btn btn-primary" onclick="switchView('mobileList')">浴室一覧へ戻る</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== 3. QRコード印刷画面 ==================== -->
+  <div id="viewPrint" style="display:none;">
+    <header class="topbar no-print">
+      <div class="topbar-title">
+        <span>🖨️</span>
+        <span>浴室掲示用 QRコード印刷</span>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-white" onclick="switchView('admin')">← PC管理画面へ戻る</button>
+        <button class="btn btn-white" onclick="window.print()">🖨️ このページを印刷</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="card no-print">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;">
+          <div>
+            <div style="font-weight:700;margin-bottom:4px;">QRコード接続先（Android・iPhone完全対応 URL）：</div>
+            <code id="printBaseUrlDisp" style="font-size:0.78rem;word-break:break-all;color:#0369a1;">-</code>
+            <div style="font-size:0.82rem;color:#64748b;margin-top:4px;">※ラミネート加工して機械浴・普通浴の壁や脱衣室に掲示すると水濡れにも安心です。</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <label style="font-size:0.86rem;font-weight:700;">レイアウト：</label>
+            <select id="layoutSelect" class="form-control" style="width:auto;padding:6px 10px;" onchange="renderPrintCards()">
+              <option value="cols-poster" selected>A4ポスター（1浴室1枚・機械浴1枚＋普通浴1枚）</option>
+              <option value="cols-1">中型（1列・1ページに2枚）</option>
+              <option value="cols-2">コンパクト（横2列）</option>
+            </select>
+            <button class="btn btn-primary" onclick="window.print()">🖨️ 印刷する</button>
+          </div>
+        </div>
+        <div style="border-top:1px solid #e2e8f0;padding-top:10px;">
+          <div style="font-size:0.84rem;font-weight:700;margin-bottom:6px;">印刷する浴室：</div>
+          <div id="printCheckboxes" style="display:flex;flex-wrap:wrap;gap:10px;"></div>
+        </div>
+      </section>
+
+      <div id="printGrid" class="print-grid cols-poster"></div>
+    </main>
+  </div>
+
+  <!-- ==================== 4. 月間記録表（A4・2枚印刷）画面 ==================== -->
+  <div id="viewReport" style="display:none;">
+    <header class="topbar no-print">
+      <div class="topbar-title">
+        <span>📄</span>
+        <span>月間 残留塩素濃度 測定記録表（A4印刷）</span>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-white" onclick="switchView('admin')">← PC管理画面へ戻る</button>
+        <button class="btn btn-white" id="rebuildSheetBtn" onclick="rebuildSheetForSelectedMonth()">🔄 シート最新化</button>
+        <button class="btn btn-white" onclick="window.print()">🖨️ A4で印刷する</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="card no-print">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
+          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+            <label style="font-weight:700;font-size:0.9rem;">対象月：</label>
+            <select id="reportMonthSelect" class="form-control" style="width:auto;padding:7px 12px;" onchange="changeSelectedMonth(this.value)"></select>
+            <label style="font-weight:700;font-size:0.9rem;">印刷対象：</label>
+            <select id="reportBathSelect" class="form-control" style="width:auto;padding:7px 12px;" onchange="renderReportPages()">
+              <option value="all">すべての浴室（機械浴・普通浴をA4で2枚印刷）</option>
+            </select>
+          </div>
+          <div>
+            <button class="btn btn-primary" onclick="window.print()">🖨️ A4で印刷する（PDF保存可）</button>
+          </div>
+        </div>
+        <div style="font-size:0.82rem;color:#64748b;margin-top:8px;">
+          ※印刷設定は「用紙：A4縦」「倍率：既定（または100%）」「背景のグラフィック：オン」がおすすめです。機械浴と普通浴が自動で別々のA4ページに分かれて印刷されます。
+        </div>
+      </section>
+
+      <div id="reportPagesContainer"></div>
+    </main>
+  </div>
+
+  <!-- ==================== モーダル：浴室の追加・編集 ==================== -->
+  <div id="bathModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="bathModalTitle">浴室を編集</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('bathModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editBathId">
+        <div class="form-group">
+          <label for="editBathName">浴室名 *</label>
+          <input id="editBathName" class="form-control" placeholder="例：機械浴、普通浴">
+        </div>
+        <div class="form-group">
+          <label for="editBathNote">備考（QRコードカードに表示されるメモ）</label>
+          <input id="editBathNote" class="form-control" placeholder="例：基準値 0.4〜1.0 mg/L">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('bathModal')">キャンセル</button>
+        <button class="btn btn-primary" id="saveBathBtn" onclick="saveBath()">保存する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== モーダル：設定 ==================== -->
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>⚙️ 設定</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('settingsModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="setFacilityName">施設名・管理タイトル</label>
+          <input id="setFacilityName" class="form-control" placeholder="浴槽 残留塩素濃度管理">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="setMinChlorine">基準下限（mg/L）</label>
+            <input id="setMinChlorine" type="number" step="0.1" min="0" max="10" class="form-control" value="0.4">
+            <div class="form-hint">この値未満で「低濃度（赤）」</div>
+          </div>
+          <div class="form-group">
+            <label for="setMaxChlorine">基準上限（mg/L）</label>
+            <input id="setMaxChlorine" type="number" step="0.1" min="0.1" max="20" class="form-control" value="1.0">
+            <div class="form-hint">この値超えで「高濃度（黄）」</div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>WebアプリURL（QRコード自動設定）</label>
+          <input id="setWebAppUrl" class="form-control" readonly style="background:#f8fafc;font-size:0.8rem;">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('settingsModal')">閉じる</button>
+        <button class="btn btn-primary" id="saveSettingsBtn" onclick="saveSettings()">保存する</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast no-print"></div>
+
+  <!-- オフラインQRコード生成エンジン (ISO/IEC 18004 Model 2, ECC M, Ver 1-10) -->
+  <script>
+  (function (global) {
+    'use strict';
+    const EXP = new Uint8Array(512);
+    const LOG = new Uint8Array(256);
+    (function initGF() {
+      let x = 1;
+      for (let i = 0; i < 255; i++) {
+        EXP[i] = x; LOG[x] = i;
+        x <<= 1; if (x & 0x100) x ^= 0x11d;
+      }
+      for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+    })();
+    function gfMul(a, b) { return (a === 0 || b === 0) ? 0 : EXP[LOG[a] + LOG[b]]; }
+    function rsGeneratorPoly(ecLen) {
+      let poly = [1];
+      for (let i = 0; i < ecLen; i++) {
+        const next = new Array(poly.length + 1).fill(0);
+        const factor = EXP[i];
+        for (let j = 0; j < poly.length; j++) {
+          next[j] ^= poly[j];
+          next[j + 1] ^= gfMul(poly[j], factor);
+        }
+        poly = next;
+      }
+      return poly;
+    }
+    function rsRemainder(data, ecLen) {
+      const gen = rsGeneratorPoly(ecLen);
+      const rem = new Uint8Array(ecLen);
+      for (let i = 0; i < data.length; i++) {
+        const factor = data[i] ^ rem[0];
+        for (let j = 0; j < ecLen - 1; j++) rem[j] = rem[j + 1];
+        rem[ecLen - 1] = 0;
+        if (factor !== 0) {
+          for (let j = 0; j < ecLen; j++) rem[j] ^= gfMul(gen[j + 1], factor);
+        }
+      }
+      return rem;
+    }
+    const VERSIONS_M = [
+      null,
+      { ver: 1, dataBytes: 16, ecLen: 10, blocks: [[1, 16]], align: [] },
+      { ver: 2, dataBytes: 28, ecLen: 16, blocks: [[1, 28]], align: [6, 18] },
+      { ver: 3, dataBytes: 44, ecLen: 26, blocks: [[1, 44]], align: [6, 22] },
+      { ver: 4, dataBytes: 64, ecLen: 18, blocks: [[2, 32]], align: [6, 26] },
+      { ver: 5, dataBytes: 86, ecLen: 24, blocks: [[2, 43]], align: [6, 30] },
+      { ver: 6, dataBytes: 108, ecLen: 16, blocks: [[4, 27]], align: [6, 34] },
+      { ver: 7, dataBytes: 124, ecLen: 18, blocks: [[4, 31]], align: [6, 22, 38] },
+      { ver: 8, dataBytes: 154, ecLen: 22, blocks: [[2, 38], [2, 39]], align: [6, 24, 42] },
+      { ver: 9, dataBytes: 182, ecLen: 22, blocks: [[3, 36], [2, 37]], align: [6, 26, 46] },
+      { ver: 10, dataBytes: 216, ecLen: 26, blocks: [[4, 43], [1, 44]], align: [6, 28, 50] }
+    ];
+    function toUtf8Bytes(str) {
+      if (typeof TextEncoder !== 'undefined') return Array.from(new TextEncoder().encode(str));
+      const utf8 = unescape(encodeURIComponent(str));
+      const arr = [];
+      for (let i = 0; i < utf8.length; i++) arr.push(utf8.charCodeAt(i));
+      return arr;
+    }
+    function chooseVersion(byteLen) {
+      for (let v = 1; v < VERSIONS_M.length; v++) {
+        const countBits = v <= 9 ? 8 : 16;
+        if (Math.ceil((4 + countBits + byteLen * 8) / 8) <= VERSIONS_M[v].dataBytes) return VERSIONS_M[v];
+      }
+      throw new Error('QRコードのURLが長すぎます（最大213バイト）');
+    }
+    function buildDataCodewords(bytes, cfg) {
+      const bits = [];
+      function pushBits(val, len) { for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1); }
+      pushBits(0b0100, 4);
+      pushBits(bytes.length, cfg.ver <= 9 ? 8 : 16);
+      for (let i = 0; i < bytes.length; i++) pushBits(bytes[i], 8);
+      const maxBits = cfg.dataBytes * 8;
+      const termLen = Math.min(4, maxBits - bits.length);
+      for (let i = 0; i < termLen; i++) bits.push(0);
+      while (bits.length % 8 !== 0) bits.push(0);
+      const out = [];
+      for (let i = 0; i < bits.length; i += 8) {
+        let b = 0;
+        for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j];
+        out.push(b);
+      }
+      let padIdx = 0;
+      while (out.length < cfg.dataBytes) { out.push(padIdx % 2 === 0 ? 0xec : 0x11); padIdx++; }
+      return out;
+    }
+    function interleaveBlocks(dataCodewords, cfg) {
+      const dataBlocks = [], ecBlocks = [];
+      let offset = 0;
+      for (const [count, len] of cfg.blocks) {
+        for (let i = 0; i < count; i++) {
+          const block = dataCodewords.slice(offset, offset + len);
+          offset += len;
+          dataBlocks.push(block);
+          ecBlocks.push(Array.from(rsRemainder(block, cfg.ecLen)));
+        }
+      }
+      const result = [];
+      const maxDataLen = Math.max.apply(null, dataBlocks.map(b => b.length));
+      for (let i = 0; i < maxDataLen; i++) for (const b of dataBlocks) if (i < b.length) result.push(b[i]);
+      for (let i = 0; i < cfg.ecLen; i++) for (const ec of ecBlocks) result.push(ec[i]);
+      return result;
+    }
+    function formatBitsM(mask) {
+      const data = (0b00 << 3) | (mask & 0x7);
+      let rem = data << 10;
+      for (let i = 4; i >= 0; i--) if ((rem >>> (i + 10)) & 1) rem ^= 0x537 << i;
+      return ((data << 10) | rem) ^ 0x5412;
+    }
+    function versionBits(ver) {
+      let rem = ver << 12;
+      for (let i = 5; i >= 0; i--) if ((rem >>> (i + 12)) & 1) rem ^= 0x1f25 << i;
+      return (ver << 12) | rem;
+    }
+    function maskCondition(mask, r, c) {
+      switch (mask) {
+        case 0: return (r + c) % 2 === 0;
+        case 1: return r % 2 === 0;
+        case 2: return c % 3 === 0;
+        case 3: return (r + c) % 3 === 0;
+        case 4: return (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0;
+        case 5: return ((r * c) % 2) + ((r * c) % 3) === 0;
+        case 6: return (((r * c) % 2) + ((r * c) % 3)) % 2 === 0;
+        case 7: return (((r + c) % 2) + ((r * c) % 3)) % 2 === 0;
+        default: return false;
+      }
+    }
+    function createBaseMatrix(cfg) {
+      const size = cfg.ver * 4 + 17;
+      const mat = Array.from({ length: size }, () => new Uint8Array(size));
+      const isFunc = Array.from({ length: size }, () => new Uint8Array(size));
+      function setFunc(r, c, dark) {
+        if (r >= 0 && r < size && c >= 0 && c < size) { mat[r][c] = dark ? 1 : 0; isFunc[r][c] = 1; }
+      }
+      function drawFinder(top, left) {
+        for (let dr = -1; dr <= 7; dr++) for (let dc = -1; dc <= 7; dc++) {
+          const r = top + dr, c = left + dc;
+          if (r < 0 || r >= size || c < 0 || c >= size) continue;
+          const inOuter = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+          const dark = inOuter && (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4));
+          setFunc(r, c, dark);
+        }
+      }
+      drawFinder(0, 0); drawFinder(0, size - 7); drawFinder(size - 7, 0);
+      for (let i = 8; i < size - 8; i++) { setFunc(6, i, i % 2 === 0); setFunc(i, 6, i % 2 === 0); }
+      for (const r of cfg.align) for (const c of cfg.align) {
+        if ((r <= 8 && c <= 8) || (r <= 8 && c >= size - 9) || (r >= size - 9 && c <= 8)) continue;
+        for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) {
+          setFunc(r + dr, c + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1);
+        }
+      }
+      for (let i = 0; i <= 8; i++) { if (!isFunc[8][i]) setFunc(8, i, false); if (!isFunc[i][8]) setFunc(i, 8, false); }
+      for (let i = size - 8; i < size; i++) { if (!isFunc[8][i]) setFunc(8, i, false); if (!isFunc[i][8]) setFunc(i, 8, false); }
+      setFunc(size - 8, 8, true);
+      if (cfg.ver >= 7) {
+        const vbits = versionBits(cfg.ver);
+        for (let i = 0; i < 18; i++) {
+          const bit = ((vbits >>> i) & 1) === 1, a = Math.floor(i / 3), b = i % 3;
+          setFunc(a, size - 11 + b, bit); setFunc(size - 11 + b, a, bit);
+        }
+      }
+      return { size, mat, isFunc };
+    }
+    function applyFormat(mat, size, mask) {
+      const bits = formatBitsM(mask);
+      const c1 = [[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
+      for (let i = 0; i < 15; i++) mat[c1[i][0]][c1[i][1]] = (bits >>> (14 - i)) & 1;
+      for (let i = 0; i < 7; i++) mat[size - 1 - i][8] = (bits >>> (14 - i)) & 1;
+      for (let i = 7; i < 15; i++) mat[8][size - 15 + i] = (bits >>> (14 - i)) & 1;
+      mat[size - 8][8] = 1;
+    }
+    function placeDataAndMask(base, codewords, mask) {
+      const size = base.size, mat = base.mat.map(row => new Uint8Array(row));
+      let bitIdx = 0, upward = true;
+      const totalBits = codewords.length * 8;
+      for (let right = size - 1; right >= 1; right -= 2) {
+        if (right === 6) right = 5;
+        for (let step = 0; step < size; step++) {
+          const r = upward ? (size - 1 - step) : step;
+          for (let dx = 0; dx < 2; dx++) {
+            const c = right - dx;
+            if (base.isFunc[r][c]) continue;
+            let dark = 0;
+            if (bitIdx < totalBits) { dark = (codewords[bitIdx >>> 3] >>> (7 - (bitIdx & 7))) & 1; bitIdx++; }
+            if (maskCondition(mask, r, c)) dark ^= 1;
+            mat[r][c] = dark;
+          }
+        }
+        upward = !upward;
+      }
+      applyFormat(mat, size, mask);
+      return mat;
+    }
+    function penaltyScore(mat, size) {
+      let score = 0;
+      for (let r = 0; r < size; r++) {
+        let rc = mat[r][0], rl = 1;
+        for (let c = 1; c < size; c++) { if (mat[r][c] === rc) { rl++; if (rl === 5) score += 3; else if (rl > 5) score += 1; } else { rc = mat[r][c]; rl = 1; } }
+      }
+      for (let c = 0; c < size; c++) {
+        let rc = mat[0][c], rl = 1;
+        for (let r = 1; r < size; r++) { if (mat[r][c] === rc) { rl++; if (rl === 5) score += 3; else if (rl > 5) score += 1; } else { rc = mat[r][c]; rl = 1; } }
+      }
+      for (let r = 0; r < size - 1; r++) for (let c = 0; c < size - 1; c++) {
+        const v = mat[r][c]; if (v === mat[r][c+1] && v === mat[r+1][c] && v === mat[r+1][c+1]) score += 3;
+      }
+      const p1 = [1,0,1,1,1,0,1,0,0,0,0], p2 = [0,0,0,0,1,0,1,1,1,0,1];
+      for (let r = 0; r < size; r++) for (let c = 0; c <= size - 11; c++) {
+        let m1 = true, m2 = true;
+        for (let k = 0; k < 11; k++) { if (mat[r][c+k] !== p1[k]) m1 = false; if (mat[r][c+k] !== p2[k]) m2 = false; }
+        if (m1 || m2) score += 40;
+      }
+      for (let c = 0; c < size; c++) for (let r = 0; r <= size - 11; r++) {
+        let m1 = true, m2 = true;
+        for (let k = 0; k < 11; k++) { if (mat[r+k][c] !== p1[k]) m1 = false; if (mat[r+k][c] !== p2[k]) m2 = false; }
+        if (m1 || m2) score += 40;
+      }
+      let darkCount = 0;
+      for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) darkCount += mat[r][c];
+      score += Math.floor(Math.abs((darkCount * 100) / (size * size) - 50) / 5) * 10;
+      return score;
+    }
+    function generateMatrix(text) {
+      const cfg = chooseVersion(toUtf8Bytes(text).length);
+      const cw = interleaveBlocks(buildDataCodewords(toUtf8Bytes(text), cfg), cfg);
+      const base = createBaseMatrix(cfg);
+      let bestMat = null, bestScore = Infinity;
+      for (let mask = 0; mask < 8; mask++) {
+        const mat = placeDataAndMask(base, cw, mask);
+        const s = penaltyScore(mat, base.size);
+        if (s < bestScore) { bestScore = s; bestMat = mat; }
+      }
+      return bestMat;
+    }
+    function toSvg(text, quietZone) {
+      const q = typeof quietZone === 'number' ? quietZone : 4;
+      const mat = generateMatrix(text), size = mat.length, full = size + q * 2;
+      let d = '';
+      for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) if (mat[r][c]) d += 'M' + (c + q) + ',' + (r + q) + 'h1v1h-1z';
+      return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + full + ' ' + full + '" shape-rendering="crispEdges">' +
+        '<rect width="' + full + '" height="' + full + '" fill="#ffffff"/>' +
+        '<path d="' + d + '" fill="#000000"/></svg>';
+    }
+    global.LocalQR = { toSvg: toSvg };
+  })(window);
+  </script>
+
+  <!-- アプリ本体スクリプト -->
+  <script>
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwANyWAYuyDnmlCbrdBPq0ioukuJOMKxtt1ZegS4Ap-9uZcDIcMsERGPtEGnq5z-3gR9A/exec';
+    const URL_PARAMS = new URLSearchParams(window.location.search);
+    const PUBLIC_BASE_URL = (window.location.origin && window.location.origin !== 'null')
+      ? (window.location.origin + window.location.pathname)
+      : GAS_API_URL;
+    const INIT = {
+      page: URL_PARAMS.get('page') || '',
+      bathId: URL_PARAMS.get('id') || '',
+      month: URL_PARAMS.get('month') || '',
+      webAppUrl: PUBLIC_BASE_URL,
+      sheetUrl: ''
+    };
+
+    let appState = null;
+    let currentView = 'admin';
+    let currentBathId = INIT.bathId || '';
+    let selectedMonth = INIT.month || '';
+    let selectedTiming = 'am_before';
+    let lastMobileRecId = null;
+    let printSelectedIds = new Set();
+
+    const TIMING_LABELS = {
+      am_before: '午前・入浴前',
+      am_mid: '午前・途中',
+      am_after: '午前・入浴後',
+      pm_before: '午後・入浴前',
+      pm_mid: '午後・途中',
+      pm_after: '午後・入浴後'
+    };
+
+    function escHtml(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+
+    function fmtVal(v) {
+      const n = Math.round(Number(v) * 100) / 100;
+      if (isNaN(n)) return '-';
+      return (Math.round(n * 100) % 10 === 0) ? n.toFixed(1) : n.toFixed(2);
+    }
+
+    function fmtYmLabel(ym) {
+      if (!ym || ym.length < 7) return ym || '';
+      const p = ym.split('-');
+      return p[0] + '年' + parseInt(p[1], 10) + '月';
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(function () { el.classList.remove('show'); }, 2600);
+    }
+
+    function evalChlorine(val) {
+      const minV = appState && appState.settings ? Number(appState.settings.minChlorine) : 0.4;
+      const maxV = appState && appState.settings ? Number(appState.settings.maxChlorine) : 1.0;
+      if (val < minV) return { code: 'low', label: '低濃度（基準未満）', short: '基準未満', mark: '▼' };
+      if (val > maxV) return { code: 'high', label: '高濃度（基準超過）', short: '基準超過', mark: '▲' };
+      return { code: 'ok', label: '適正', short: '適正', mark: '' };
+    }
+
+    function statusBadgeByCode(code, label) {
+      if (code === 'low') return '<span class="badge badge-danger">' + escHtml(label || '低濃度') + '</span>';
+      if (code === 'high') return '<span class="badge badge-warn">' + escHtml(label || '高濃度') + '</span>';
+      if (code === 'ok') return '<span class="badge badge-ok">' + escHtml(label || '適正') + '</span>';
+      return '<span class="badge badge-neutral">未測定</span>';
+    }
+
+    async function runGas(fnName, args) {
+      const a = args || [];
+      if (fnName === 'apiGetState') {
+        const m = a[0] ? ('&month=' + encodeURIComponent(a[0])) : '';
+        const url = GAS_API_URL + '?api=state' + m + '&_t=' + Date.now();
+        const res = await fetch(url, { method: 'GET', credentials: 'omit', redirect: 'follow' });
+        if (!res.ok) throw new Error('通信エラー (HTTP ' + res.status + ')');
+        const json = await res.json();
+        if (!json || !json.ok) throw new Error((json && json.error) || 'データ取得に失敗しました');
+        return json.state;
+      }
+
+      let body = null;
+      if (fnName === 'apiSubmitMeasurement') body = { api: 'submit', payload: a[0] };
+      else if (fnName === 'apiUndoMeasurement') body = { api: 'undo', id: a[0], month: a[1] };
+      else if (fnName === 'apiRebuildMonthSheets') body = { api: 'rebuild_month', month: a[0] };
+      else if (fnName === 'apiSaveBath') body = { api: 'save_bath', payload: a[0], month: a[1] };
+      else if (fnName === 'apiQuickUpdateBathNote') body = { api: 'quick_note', bathId: a[0], note: a[1] };
+      else if (fnName === 'apiSaveSettings') body = { api: 'save_settings', payload: a[0], month: a[1] };
+      else if (fnName === 'apiExportXlsxBase64') body = { api: 'export_xlsx' };
+      else throw new Error('未対応のAPI呼び出し: ' + fnName);
+
+      const res = await fetch(GAS_API_URL, {
+        method: 'POST',
+        credentials: 'omit',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(body)
+      });
+      if (!res.ok) throw new Error('通信エラー (HTTP ' + res.status + ')');
+      const json = await res.json();
+      if (!json || !json.ok) throw new Error((json && json.error) || '処理に失敗しました');
+      return json;
+    }
+
+    function loadSavedStaff() {
+      try { return localStorage.getItem('bath_chlorine_staff') || ''; } catch (e) { return ''; }
+    }
+    function saveStaff(name) {
+      try { if (name) localStorage.setItem('bath_chlorine_staff', name); } catch (e) {}
+    }
+
+    async function initApp() {
+      try {
+        appState = await runGas('apiGetState', [selectedMonth]);
+        selectedMonth = appState.selectedMonth || appState.currentMonth;
+        printSelectedIds = new Set((appState.baths || []).map(function (b) { return b.id; }));
+        document.getElementById('loadingView').style.display = 'none';
+
+        if (INIT.page === 'print') {
+          switchView('print');
+        } else if (INIT.page === 'report') {
+          switchView('report');
+        } else if (INIT.page === 'm' && INIT.bathId) {
+          switchView('mobileBath', INIT.bathId);
+        } else if (INIT.page === 'm') {
+          switchView('mobileList');
+        } else {
+          switchView('admin');
+        }
+      } catch (err) {
+        document.getElementById('loadingView').innerHTML =
+          '<div style="color:#dc2626;">読み込みエラー: ' + escHtml(err.message) + '</div>' +
+          '<button class="btn btn-primary" style="margin-top:14px;" onclick="initApp()">再読み込み</button>';
+      }
+    }
+
+    async function refreshState() {
+      try {
+        showToast('最新データを取得中...');
+        appState = await runGas('apiGetState', [selectedMonth]);
+        selectedMonth = appState.selectedMonth || selectedMonth;
+        renderCurrentView();
+        showToast('最新データに更新しました');
+      } catch (err) {
+        showToast('更新エラー: ' + err.message);
+      }
+    }
+
+    async function changeSelectedMonth(ym) {
+      selectedMonth = ym;
+      try {
+        showToast(fmtYmLabel(ym) + ' のデータを読み込み中...');
+        appState = await runGas('apiGetState', [selectedMonth]);
+        selectedMonth = appState.selectedMonth || selectedMonth;
+        renderCurrentView();
+      } catch (err) {
+        showToast('読込エラー: ' + err.message);
+      }
+    }
+
+    function switchView(view, bathId) {
+      currentView = view;
+      if (bathId !== undefined) currentBathId = bathId;
+
+      document.getElementById('viewAdmin').style.display = (view === 'admin') ? '' : 'none';
+      document.getElementById('viewMobile').style.display = (view === 'mobileList' || view === 'mobileBath') ? '' : 'none';
+      document.getElementById('viewPrint').style.display = (view === 'print') ? '' : 'none';
+      document.getElementById('viewReport').style.display = (view === 'report') ? '' : 'none';
+
+      renderCurrentView();
+      window.scrollTo(0, 0);
+    }
+
+    function renderCurrentView() {
+      if (!appState) return;
+      const title = (appState.settings && appState.settings.facilityName) || '浴槽 残留塩素濃度管理';
+      document.getElementById('facilityTitle').textContent = title;
+      document.getElementById('mFacility').textContent = title;
+      document.title = title;
+
+      if (currentView === 'admin') renderAdmin();
+      else if (currentView === 'mobileList') renderMobileList();
+      else if (currentView === 'mobileBath') renderMobileBath(currentBathId);
+      else if (currentView === 'print') renderPrint();
+      else if (currentView === 'report') renderReport();
+    }
+
+    /* ==================== 1. PC管理画面 ==================== */
+    function renderAdmin() {
+      const baths = appState.baths || [];
+      const monthRecs = appState.monthRecords || [];
+      const minV = appState.settings.minChlorine;
+      const maxV = appState.settings.maxChlorine;
+
+      document.getElementById('sheetLinkBtn').href = appState.sheetUrl || INIT.sheetUrl || '#';
+      document.getElementById('lastLoadTime').textContent = appState.serverTime || '-';
+      document.getElementById('stdRangeDisp').textContent = fmtVal(minV) + '〜' + fmtVal(maxV) + ' mg/L';
+
+      // 浴室カード
+      const grid = document.getElementById('bathCardsGrid');
+      grid.innerHTML = baths.map(function (b) {
+        const lt = b.latest;
+        let valHtml = '<span style="color:#94a3b8;font-size:1.2rem;">未測定</span>';
+        let subHtml = 'まだ測定記録がありません';
+        let badgeHtml = statusBadgeByCode('', '');
+        if (lt) {
+          const valColor = lt.statusCode === 'low' ? '#dc2626' : (lt.statusCode === 'high' ? '#d97706' : '#0f172a');
+          valHtml = '<span class="bath-val" style="color:' + valColor + ';">' + fmtVal(lt.value) + '<small>mg/L</small></span>';
+          subHtml = (lt.isToday ? '本日 ' : escHtml(lt.measuredDate) + ' ') + escHtml(lt.measuredTime) +
+            (lt.staff ? ' ／ ' + escHtml(lt.staff) : '');
+          badgeHtml = statusBadgeByCode(lt.statusCode, lt.statusLabel);
+        }
+        return '<div class="bath-card">' +
+          '<div class="bath-card-head">' +
+            '<div>' +
+              '<h3 class="bath-name">🛁 ' + escHtml(b.name) + '</h3>' +
+              '<div class="bath-meta">本日の測定：<strong>' + (b.todayCount || 0) + ' / 6回</strong>' +
+              (b.note ? ' ／ ' + escHtml(b.note) : '') + '</div>' +
+            '</div>' +
+            badgeHtml +
+          '</div>' +
+          '<div class="bath-latest-box">' +
+            '<div>' +
+              '<div style="font-size:0.76rem;color:#64748b;font-weight:700;">最新の測定値</div>' +
+              valHtml +
+            '</div>' +
+            '<div style="text-align:right;font-size:0.82rem;color:#475569;">' + subHtml + '</div>' +
+          '</div>' +
+          '<div class="bath-card-foot">' +
+            '<button class="btn btn-outline btn-sm" onclick="openBathModal(\'' + escHtml(b.id) + '\')">✎ 編集</button>' +
+            '<button class="btn btn-primary btn-sm" onclick="switchView(\'mobileBath\', \'' + escHtml(b.id) + '\')">＋ 測定値を記録</button>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+
+      // 月間KPI
+      let okCnt = 0, outCnt = 0;
+      monthRecs.forEach(function (r) {
+        if (r.statusCode === 'ok') okCnt++;
+        else outCnt++;
+      });
+      document.getElementById('kpiMonthTotal').innerHTML = monthRecs.length + '<small>回</small>';
+      document.getElementById('kpiMonthOk').innerHTML = okCnt + '<small>回</small>';
+      document.getElementById('kpiMonthOut').innerHTML = outCnt + '<small>回</small>';
+      document.getElementById('kpiBathCount').innerHTML = baths.length + '<small>カ所</small>';
+
+      // 月・浴室セレクト更新
+      populateMonthSelect('adminMonthSelect');
+      const bathSel = document.getElementById('adminBathFilter');
+      const prevBath = bathSel.value;
+      bathSel.innerHTML = '<option value="">すべての浴室</option>' + baths.map(function (b) {
+        return '<option value="' + escHtml(b.id) + '">' + escHtml(b.name) + '</option>';
+      }).join('');
+      bathSel.value = prevBath;
+
+      renderAdminHistory();
+    }
+
+    function populateMonthSelect(elId) {
+      const sel = document.getElementById(elId);
+      const months = appState.availableMonths || [appState.currentMonth];
+      sel.innerHTML = months.map(function (m) {
+        return '<option value="' + escHtml(m) + '"' + (m === selectedMonth ? ' selected' : '') + '>' + escHtml(fmtYmLabel(m)) + '</option>';
+      }).join('');
+    }
+
+    function renderAdminHistory() {
+      const filterBath = document.getElementById('adminBathFilter').value;
+      // 指定月の記録を新しい順に並べて表示（取消済も含めてrecentRecordsから補完）
+      const monthRecs = (appState.monthRecords || []).slice().sort(function (a, b) {
+        const ka = (a.measuredDate || '') + ' ' + (a.measuredTime || '') + ' ' + (a.createdAt || '');
+        const kb = (b.measuredDate || '') + ' ' + (b.measuredTime || '') + ' ' + (b.createdAt || '');
+        return ka < kb ? 1 : (ka > kb ? -1 : 0);
+      }).filter(function (r) {
+        return !filterBath || r.bathId === filterBath;
+      });
+
+      const tbody = document.getElementById('historyTbody');
+      if (monthRecs.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:#64748b;padding:24px;">' +
+          escHtml(fmtYmLabel(selectedMonth)) + ' の測定記録はまだありません</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = monthRecs.map(function (r) {
+        const valColor = r.statusCode === 'low' ? '#dc2626' : (r.statusCode === 'high' ? '#d97706' : '#0f172a');
+        return '<tr>' +
+          '<td style="white-space:nowrap;">' + escHtml(r.measuredDate) + '</td>' +
+          '<td style="white-space:nowrap;font-weight:700;">' + escHtml(r.measuredTime) + '</td>' +
+          '<td><span class="badge badge-info">' + escHtml(r.bathName) + '</span></td>' +
+          '<td style="white-space:nowrap;font-size:0.84rem;">' + escHtml(r.timingLabel || '-') + '</td>' +
+          '<td class="num val-cell" style="color:' + valColor + ';">' + fmtVal(r.value) + ' <span style="font-size:0.78rem;color:#64748b;font-weight:600;">mg/L</span></td>' +
+          '<td>' + statusBadgeByCode(r.statusCode, r.statusLabel) + '</td>' +
+          '<td>' + escHtml(r.staff || '-') + '</td>' +
+          '<td>' + escHtml(r.memo || '-') + '</td>' +
+          '<td><button class="btn btn-outline btn-sm" onclick="undoFromAdmin(\'' + escHtml(r.id) + '\')">取消</button></td>' +
+        '</tr>';
+      }).join('');
+    }
+
+    async function downloadExcelNow() {
+      const btn = document.getElementById('excelDlBtn');
+      btn.disabled = true;
+      btn.textContent = '📊 作成中...';
+      try {
+        const res = await runGas('apiExportXlsxBase64');
+        const bin = atob(res.base64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = res.fileName || '残留塩素濃度管理表.xlsx';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Excelをダウンロードしました');
+      } catch (err) {
+        showToast('Excel作成エラー: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '📊 Excelダウンロード';
+      }
+    }
+
+    function openBathModal(bathId) {
+      const b = bathId ? (appState.baths || []).find(function (x) { return x.id === bathId; }) : null;
+      document.getElementById('bathModalTitle').textContent = b ? '浴室を編集' : '浴室を追加';
+      document.getElementById('editBathId').value = b ? b.id : '';
+      document.getElementById('editBathName').value = b ? b.name : '';
+      document.getElementById('editBathNote').value = b ? (b.note || '') : '基準値 ' + fmtVal(appState.settings.minChlorine) + '〜' + fmtVal(appState.settings.maxChlorine) + ' mg/L';
+      document.getElementById('bathModal').classList.add('open');
+    }
+
+    function openSettingsModal() {
+      document.getElementById('setFacilityName').value = (appState.settings && appState.settings.facilityName) || '浴槽 残留塩素濃度管理';
+      document.getElementById('setMinChlorine').value = appState.settings ? appState.settings.minChlorine : 0.4;
+      document.getElementById('setMaxChlorine').value = appState.settings ? appState.settings.maxChlorine : 1.0;
+      document.getElementById('setWebAppUrl').value = PUBLIC_BASE_URL;
+      document.getElementById('settingsModal').classList.add('open');
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    async function saveBath() {
+      const btn = document.getElementById('saveBathBtn');
+      const payload = {
+        id: document.getElementById('editBathId').value,
+        name: document.getElementById('editBathName').value.trim(),
+        note: document.getElementById('editBathNote').value.trim()
+      };
+      if (!payload.name) { showToast('浴室名を入力してください'); return; }
+      btn.disabled = true; btn.textContent = '保存中...';
+      try {
+        const res = await runGas('apiSaveBath', [payload, selectedMonth]);
+        appState = res.state;
+        (appState.baths || []).forEach(function (b) { printSelectedIds.add(b.id); });
+        closeModal('bathModal');
+        renderCurrentView();
+        showToast('浴室情報を保存しました');
+      } catch (err) {
+        showToast('エラー: ' + err.message);
+      } finally {
+        btn.disabled = false; btn.textContent = '保存する';
+      }
+    }
+
+    async function saveSettings() {
+      const btn = document.getElementById('saveSettingsBtn');
+      btn.disabled = true; btn.textContent = '保存中...';
+      try {
+        const res = await runGas('apiSaveSettings', [{
+          facilityName: document.getElementById('setFacilityName').value.trim(),
+          minChlorine: document.getElementById('setMinChlorine').value,
+          maxChlorine: document.getElementById('setMaxChlorine').value
+        }, selectedMonth]);
+        appState = res.state;
+        closeModal('settingsModal');
+        renderCurrentView();
+        showToast('設定を保存し、月間記録表に反映しました');
+      } catch (err) {
+        showToast('エラー: ' + err.message);
+      } finally {
+        btn.disabled = false; btn.textContent = '保存する';
+      }
+    }
+
+    async function undoFromAdmin(recId) {
+      if (!confirm('この測定記録を取り消しますか？（月間記録表からも除外されます）')) return;
+      try {
+        showToast('取り消し中...');
+        const res = await runGas('apiUndoMeasurement', [recId, selectedMonth]);
+        appState = res.state;
+        renderCurrentView();
+        showToast('取り消しました');
+      } catch (err) {
+        showToast('エラー: ' + err.message);
+      }
+    }
+
+    /* ==================== 2. スマホ入力画面 ==================== */
+    function renderMobileList() {
+      document.getElementById('mobileListSection').style.display = '';
+      document.getElementById('mobileBathSection').style.display = 'none';
+      document.getElementById('mobileErrorSection').style.display = 'none';
+
+      const baths = appState.baths || [];
+      const box = document.getElementById('mobileBathList');
+      box.innerHTML = baths.map(function (b) {
+        const lt = b.latest;
+        const latestTxt = lt
+          ? ((lt.isToday ? '本日 ' : lt.measuredDate + ' ') + lt.measuredTime + '：' + fmtVal(lt.value) + ' mg/L')
+          : 'まだ記録がありません';
+        return '<button type="button" class="mobile-list-item" onclick="switchView(\'mobileBath\', \'' + escHtml(b.id) + '\')">' +
+          '<div>' +
+            '<div style="font-size:1.22rem;font-weight:900;color:#075985;">🛁 ' + escHtml(b.name) + '</div>' +
+            '<div style="font-size:0.82rem;color:#475569;margin-top:3px;">' + escHtml(latestTxt) + '</div>' +
+          '</div>' +
+          '<div style="text-align:right;">' +
+            (lt ? statusBadgeByCode(lt.statusCode, lt.statusLabel) : '<span class="badge badge-neutral">未測定</span>') +
+            '<div style="font-size:0.74rem;color:#64748b;margin-top:4px;">本日 ' + (b.todayCount || 0) + '回</div>' +
+          '</div>' +
+        '</button>';
+      }).join('');
+    }
+
+    function resetMobileDateTime() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = ('0' + (now.getMonth() + 1)).slice(-2);
+      const d = ('0' + now.getDate()).slice(-2);
+      const hh = ('0' + now.getHours()).slice(-2);
+      const mm = ('0' + now.getMinutes()).slice(-2);
+      document.getElementById('dateInput').value = y + '-' + m + '-' + d;
+      document.getElementById('timeInput').value = hh + ':' + mm;
+    }
+
+    function renderMobileBath(bathId) {
+      const bath = (appState.baths || []).find(function (b) { return b.id === bathId; });
+      document.getElementById('mobileListSection').style.display = 'none';
+      if (!bath) {
+        document.getElementById('mobileBathSection').style.display = 'none';
+        document.getElementById('mobileErrorSection').style.display = '';
+        return;
+      }
+      document.getElementById('mobileErrorSection').style.display = 'none';
+      document.getElementById('mobileBathSection').style.display = '';
+
+      const minV = appState.settings.minChlorine;
+      const maxV = appState.settings.maxChlorine;
+      document.getElementById('mBathName').textContent = bath.name;
+      document.getElementById('mStdPill').textContent = '基準値：' + fmtVal(minV) + '〜' + fmtVal(maxV) + ' mg/L';
+
+      const lt = bath.latest;
+      if (lt) {
+        document.getElementById('mLatestStrip').innerHTML =
+          '最新：<strong>' + fmtVal(lt.value) + ' mg/L</strong> ' +
+          statusBadgeByCode(lt.statusCode, lt.statusLabel) +
+          '<div style="font-size:0.78rem;margin-top:3px;">' +
+          (lt.isToday ? '本日 ' : escHtml(lt.measuredDate) + ' ') + escHtml(lt.measuredTime) +
+          (lt.staff ? '（' + escHtml(lt.staff) + '）' : '') + '</div>';
+      } else {
+        document.getElementById('mLatestStrip').textContent = '最新の測定記録はまだありません';
+      }
+
+      // クイック数値ボタン（0.2〜1.2）
+      const quickVals = [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.2];
+      document.getElementById('quickValsGrid').innerHTML = quickVals.map(function (v) {
+        const cls = v < minV ? 'out-low' : (v > maxV ? 'out-high' : 'in-range');
+        return '<button type="button" class="quick-val-btn ' + cls + '" onclick="setChlorineVal(' + v.toFixed(1) + ')">' + v.toFixed(1) + '</button>';
+      }).join('');
+
+      // 測定タイミングを現在時刻＆本日の入力状況から自動選択
+      selectedTiming = pickDefaultTiming(bath);
+      renderTimingButtons(bath);
+
+      // 測定者の自動復元
+      const staffEl = document.getElementById('staffInput');
+      if (!staffEl.value) staffEl.value = loadSavedStaff();
+
+      resetMobileDateTime();
+      updateEvalPreview();
+
+      // この浴室の最近の履歴
+      const hist = (appState.recentRecords || []).filter(function (r) {
+        return r.bathId === bath.id && !r.undone;
+      }).slice(0, 8);
+      const histBox = document.getElementById('mBathHistoryList');
+      if (hist.length === 0) {
+        histBox.innerHTML = '<div style="color:#64748b;text-align:center;padding:8px 0;">まだ履歴がありません</div>';
+      } else {
+        histBox.innerHTML = hist.map(function (r) {
+          return '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f1f5f9;">' +
+            '<div>' +
+              '<strong style="font-size:1rem;">' + fmtVal(r.value) + ' mg/L</strong> ' +
+              statusBadgeByCode(r.statusCode, r.statusLabel) +
+              (r.timingLabel ? ' <span class="badge badge-info" style="font-size:0.72rem;">' + escHtml(r.timingLabel) + '</span>' : '') +
+              (r.staff ? ' <span style="color:#64748b;">(' + escHtml(r.staff) + ')</span>' : '') +
+              (r.memo ? '<div style="font-size:0.76rem;color:#64748b;">' + escHtml(r.memo) + '</div>' : '') +
+            '</div>' +
+            '<div style="font-size:0.76rem;color:#64748b;white-space:nowrap;">' + escHtml(r.measuredDate.slice(5) + ' ' + r.measuredTime) + '</div>' +
+          '</div>';
+        }).join('');
+      }
+    }
+
+    function pickDefaultTiming(bath) {
+      const done = new Set((bath && bath.todayTimings) || []);
+      const hour = new Date().getHours();
+      const order = hour < 12
+        ? ['am_before', 'am_mid', 'am_after', 'pm_before', 'pm_mid', 'pm_after']
+        : ['pm_before', 'pm_mid', 'pm_after', 'am_before', 'am_mid', 'am_after'];
+      for (let i = 0; i < order.length; i++) {
+        if (!done.has(order[i])) return order[i];
+      }
+      return hour < 12 ? 'am_after' : 'pm_after';
+    }
+
+    function selectTiming(key) {
+      selectedTiming = key;
+      const bath = (appState.baths || []).find(function (b) { return b.id === currentBathId; });
+      renderTimingButtons(bath);
+      updateEvalPreview();
+    }
+
+    function renderTimingButtons(bath) {
+      const done = new Set((bath && bath.todayTimings) || []);
+      const btns = document.querySelectorAll('#timingSelector .timing-btn');
+      btns.forEach(function (btn) {
+        const k = btn.getAttribute('data-timing');
+        const baseLabel = (k.endsWith('before') ? '入浴前' : (k.endsWith('mid') ? '途中' : '入浴後'));
+        const isDone = done.has(k);
+        const isActive = (k === selectedTiming);
+        btn.className = 'timing-btn' + (isDone ? ' done' : '') + (isActive ? ' active' : '');
+        btn.textContent = (isDone ? '✓ ' : '') + baseLabel;
+      });
+    }
+
+    function setChlorineVal(v) {
+      document.getElementById('valInput').value = Number(v).toFixed(1);
+      updateEvalPreview();
+    }
+
+    function stepChlorine(diff) {
+      const inp = document.getElementById('valInput');
+      let v = parseFloat(inp.value);
+      if (isNaN(v)) v = 0.5;
+      v = Math.max(0, Math.round((v + diff) * 10) / 10);
+      inp.value = v.toFixed(1);
+      updateEvalPreview();
+    }
+
+    function appendMemo(txt) {
+      const inp = document.getElementById('memoInput');
+      const cur = inp.value.trim();
+      if (!cur) inp.value = txt;
+      else if (cur.indexOf(txt) === -1) inp.value = cur + '・' + txt;
+    }
+
+    function updateEvalPreview() {
+      const raw = document.getElementById('valInput').value.trim();
+      const el = document.getElementById('evalPreview');
+      const btn = document.getElementById('submitBtn');
+      const tLbl = TIMING_LABELS[selectedTiming] || '';
+      const tPrefix = tLbl ? (tLbl + '：') : '';
+      if (raw === '' || isNaN(parseFloat(raw))) {
+        el.className = 'eval-preview';
+        el.textContent = '数値をタップまたは入力してください';
+        btn.className = 'submit-big';
+        btn.textContent = tLbl ? (tLbl + ' を登録する') : '測定値を登録する';
+        return;
+      }
+      const v = Math.round(parseFloat(raw) * 100) / 100;
+      const ev = evalChlorine(v);
+      if (ev.code === 'ok') {
+        el.className = 'eval-preview eval-ok';
+        el.textContent = '✅ 適正（基準値内：' + fmtVal(v) + ' mg/L）';
+        btn.className = 'submit-big';
+        btn.textContent = tPrefix + fmtVal(v) + ' mg/L を登録する';
+      } else if (ev.code === 'low') {
+        el.className = 'eval-preview eval-low';
+        el.textContent = '⚠️ 低濃度（基準未満：' + fmtVal(v) + ' mg/L）塩素追加・再測定を確認';
+        btn.className = 'submit-big submit-warn';
+        btn.textContent = tPrefix + '低濃度（' + fmtVal(v) + ' mg/L）を記録する';
+      } else {
+        el.className = 'eval-preview eval-high';
+        el.textContent = '⚠️ 高濃度（基準超過：' + fmtVal(v) + ' mg/L）希釈・再測定を確認';
+        btn.className = 'submit-big submit-warn';
+        btn.textContent = tPrefix + '高濃度（' + fmtVal(v) + ' mg/L）を記録する';
+      }
+    }
+
+    async function submitMeasurement() {
+      const bath = (appState.baths || []).find(function (b) { return b.id === currentBathId; });
+      if (!bath) return;
+      const raw = document.getElementById('valInput').value.trim();
+      const v = parseFloat(raw);
+      if (raw === '' || isNaN(v) || v < 0 || v > 20) {
+        showToast('正しい数値（mg/L）を入力してください');
+        return;
+      }
+
+      const staff = document.getElementById('staffInput').value.trim();
+      const memo = document.getElementById('memoInput').value.trim();
+      const measuredDate = document.getElementById('dateInput').value;
+      const measuredTime = document.getElementById('timeInput').value;
+      saveStaff(staff);
+
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.textContent = '登録しています...';
+      try {
+        const res = await runGas('apiSubmitMeasurement', [{
+          bathId: bath.id,
+          timing: selectedTiming,
+          value: v,
+          staff: staff,
+          memo: memo,
+          measuredDate: measuredDate,
+          measuredTime: measuredTime
+        }]);
+        appState = res.state;
+        selectedMonth = appState.selectedMonth || selectedMonth;
+        lastMobileRecId = res.record.id;
+        document.getElementById('undoSummary').textContent =
+          res.record.bathName + (res.record.timingLabel ? ' [' + res.record.timingLabel + ']' : '') +
+          '：' + fmtVal(res.record.value) + ' mg/L（' + res.record.statusLabel + '）を登録しました';
+        document.getElementById('undoBanner').style.display = 'flex';
+        document.getElementById('valInput').value = '';
+        document.getElementById('memoInput').value = '';
+        renderMobileBath(bath.id);
+        showToast('測定値を登録しました！');
+      } catch (err) {
+        showToast('エラー: ' + err.message);
+        updateEvalPreview();
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function undoLastRec() {
+      if (!lastMobileRecId) return;
+      const btn = document.getElementById('undoBtn');
+      btn.disabled = true;
+      btn.textContent = '取消中...';
+      try {
+        const res = await runGas('apiUndoMeasurement', [lastMobileRecId, selectedMonth]);
+        appState = res.state;
+        lastMobileRecId = null;
+        document.getElementById('undoBanner').style.display = 'none';
+        renderMobileBath(currentBathId);
+        showToast('直前の記録を取り消しました');
+      } catch (err) {
+        showToast('エラー: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '取り消す';
+      }
+    }
+
+    /* ==================== 3. QRコード印刷画面 ==================== */
+    function renderPrint() {
+      const base = PUBLIC_BASE_URL || appState.webAppUrl || '';
+      document.getElementById('printBaseUrlDisp').textContent = base || '（Webアプリとしてデプロイすると自動で表示されます）';
+
+      const box = document.getElementById('printCheckboxes');
+      box.innerHTML = (appState.baths || []).map(function (b) {
+        const checked = printSelectedIds.has(b.id) ? 'checked' : '';
+        return '<label style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;cursor:pointer;font-size:0.88rem;">' +
+          '<input type="checkbox" ' + checked + ' onchange="togglePrintBath(\'' + escHtml(b.id) + '\', this.checked)">' +
+          '<span>' + escHtml(b.name) + '</span>' +
+        '</label>';
+      }).join('');
+
+      renderPrintCards();
+    }
+
+    function togglePrintBath(id, checked) {
+      if (checked) printSelectedIds.add(id);
+      else printSelectedIds.delete(id);
+      renderPrintCards();
+    }
+
+    async function quickEditBathNote(bathId) {
+      const b = (appState.baths || []).find(function (x) { return x.id === bathId; });
+      if (!b) return;
+      const next = prompt('「' + b.name + '」の掲示メモを入力してください：', b.note || '');
+      if (next === null) return;
+      try {
+        showToast('メモを保存中...');
+        const res = await runGas('apiQuickUpdateBathNote', [bathId, next]);
+        appState = res.state;
+        renderPrintCards();
+        showToast('メモを更新しました');
+      } catch (err) {
+        showToast('エラー: ' + err.message);
+      }
+    }
+
+    function renderPrintCards() {
+      const grid = document.getElementById('printGrid');
+      grid.className = 'print-grid ' + document.getElementById('layoutSelect').value;
+
+      const base = PUBLIC_BASE_URL || appState.webAppUrl || '';
+      const selected = (appState.baths || []).filter(function (b) { return printSelectedIds.has(b.id); });
+      if (selected.length === 0) {
+        grid.innerHTML = '<div class="card no-print" style="grid-column:1/-1;text-align:center;color:#64748b;">印刷する浴室を選択してください。</div>';
+        return;
+      }
+
+      const stdText = fmtVal(appState.settings.minChlorine) + '〜' + fmtVal(appState.settings.maxChlorine) + ' mg/L';
+      grid.innerHTML = selected.map(function (b) {
+        const url = base + '?page=m&id=' + encodeURIComponent(b.id);
+        let svg = '';
+        try { svg = LocalQR.toSvg(url, 4); }
+        catch (e) { svg = '<div style="padding:12px;font-size:0.75rem;color:#dc2626;">' + escHtml(e.message) + '</div>'; }
+
+        return '<div class="qr-card">' +
+          '<div class="qr-card-title">' +
+            '<span>🛁 ' + escHtml(b.name) + '</span>' +
+            '<span class="qr-sub-tag" style="font-size:0.86rem;color:#0369a1;font-weight:800;">浴槽 残留塩素濃度 測定</span>' +
+          '</div>' +
+          '<div class="qr-card-body">' +
+            '<div class="qr-svg-wrap">' + svg + '</div>' +
+            '<div class="qr-info">' +
+              '<div class="qr-note-box">' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+                  '<span class="qr-note-label">基準値・掲示メモ</span>' +
+                  '<button type="button" class="btn btn-outline btn-sm no-print" style="padding:2px 6px;font-size:0.72rem;" onclick="quickEditBathNote(\'' + escHtml(b.id) + '\')">✎ 編集</button>' +
+                '</div>' +
+                '<div class="qr-note-text">' + escHtml(b.note || ('基準値 ' + stdText)) + '</div>' +
+              '</div>' +
+              '<div class="qr-guide">' +
+                '① スマホのカメラでQRコードを読み取る<br>' +
+                '② 測定区分（午前／午後・入浴前／途中／入浴後）を確認<br>' +
+                '③ 残留塩素濃度（mg/L）をタップして登録' +
+              '</div>' +
+              '<div class="qr-url-mini">' + escHtml(appState.settings.facilityName) + ' ／ ID: ' + escHtml(b.id) + '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    /* ==================== 4. 月間記録表（A4・2枚印刷）画面 ==================== */
+    function renderReport() {
+      populateMonthSelect('reportMonthSelect');
+      const sel = document.getElementById('reportBathSelect');
+      const prev = sel.value || 'all';
+      sel.innerHTML = '<option value="all">すべての浴室（機械浴・普通浴をA4で別々に印刷）</option>' +
+        (appState.baths || []).map(function (b) {
+          return '<option value="' + escHtml(b.id) + '">' + escHtml(b.name) + ' のみ（A4・1枚）</option>';
+        }).join('');
+      sel.value = prev;
+      renderReportPages();
+    }
+
+    function assignDayToSixSlots(recs) {
+      const buckets = [[], [], [], [], [], []];
+      const extra = [];
+      const idxMap = { am_before: 0, am_mid: 1, am_after: 2, pm_before: 3, pm_mid: 4, pm_after: 5 };
+      const unassigned = [];
+      recs.forEach(function (r) {
+        if (r.timing && Object.prototype.hasOwnProperty.call(idxMap, r.timing)) {
+          buckets[idxMap[r.timing]].push(r);
+        } else {
+          unassigned.push(r);
+        }
+      });
+      unassigned.forEach(function (u) {
+        const start = (u.measuredTime || '') >= '12:00' ? 3 : 0;
+        let placed = false;
+        for (let s = start; s < start + 3; s++) {
+          if (buckets[s].length === 0) { buckets[s].push(u); placed = true; break; }
+        }
+        if (!placed) extra.push(u);
+      });
+      return { buckets: buckets, extra: extra };
+    }
+
+    function renderReportPages() {
+      const targetBath = document.getElementById('reportBathSelect').value;
+      const baths = (appState.baths || []).filter(function (b) {
+        return targetBath === 'all' || b.id === targetBath;
+      });
+      const ym = selectedMonth || appState.currentMonth;
+      const parts = ym.split('-');
+      const year = parseInt(parts[0], 10);
+      const month = parseInt(parts[1], 10);
+      const daysInMonth = new Date(year, month, 0).getDate();
+      const wdays = ['日', '月', '火', '水', '木', '金', '土'];
+
+      const minV = appState.settings.minChlorine;
+      const maxV = appState.settings.maxChlorine;
+      const monthRecs = appState.monthRecords || [];
+
+      const container = document.getElementById('reportPagesContainer');
+      container.innerHTML = baths.map(function (bath) {
+        const byDay = {};
+        let total = 0, ok = 0, out = 0, sum = 0;
+        const daysSeen = {};
+
+        monthRecs.forEach(function (r) {
+          if (r.bathId !== bath.id) return;
+          const d = parseInt((r.measuredDate || '').slice(8, 10), 10);
+          if (isNaN(d) || d < 1 || d > daysInMonth) return;
+          if (!byDay[d]) byDay[d] = [];
+          byDay[d].push(r);
+          daysSeen[d] = true;
+          total++;
+          sum += Number(r.value) || 0;
+          if (r.statusCode === 'ok') ok++;
+          else out++;
+        });
+
+        let trHtml = '';
+        for (let d = 1; d <= daysInMonth; d++) {
+          const dow = new Date(year, month - 1, d).getDay();
+          const rowCls = dow === 0 ? 'row-sun' : (dow === 6 ? 'row-sat' : '');
+          const wColor = dow === 0 ? '#dc2626' : (dow === 6 ? '#1d4ed8' : '#334155');
+          const recs = (byDay[d] || []).slice().sort(function (a, b) {
+            return (a.measuredTime || '') < (b.measuredTime || '') ? -1 : 1;
+          });
+
+          const assigned = assignDayToSixSlots(recs);
+          const slots = ['', '', '', '', '', ''];
+          const slotCls = ['', '', '', '', '', ''];
+          const staffs = [];
+          const memos = [];
+          let hasLow = false, hasHigh = false;
+
+          for (let s = 0; s < 6; s++) {
+            const bkt = assigned.buckets[s];
+            if (bkt.length === 0) continue;
+            let sLow = false, sHigh = false;
+            const htmlLines = [];
+            bkt.forEach(function (r) {
+              const ev = evalChlorine(r.value);
+              if (ev.code === 'low') { hasLow = true; sLow = true; }
+              if (ev.code === 'high') { hasHigh = true; sHigh = true; }
+              htmlLines.push(escHtml((r.measuredTime || '--:--') + ' ' + fmtVal(r.value) + ev.mark));
+            });
+            slots[s] = htmlLines.join('<br>');
+            slotCls[s] = sLow ? 'cell-low' : (sHigh ? 'cell-high' : '');
+          }
+
+          assigned.extra.forEach(function (er) {
+            const ev = evalChlorine(er.value);
+            if (ev.code === 'low') hasLow = true;
+            if (ev.code === 'high') hasHigh = true;
+            memos.push('[追加 ' + (er.measuredTime || '--:--') + ' ' + fmtVal(er.value) + ev.mark + ']');
+          });
+
+          recs.forEach(function (r) {
+            if (r.staff && staffs.indexOf(r.staff) === -1) staffs.push(r.staff);
+            if (r.memo) memos.push(r.memo);
+          });
+
+          let judgeTxt = '', judgeCls = '';
+          if (recs.length > 0) {
+            if (hasLow) { judgeTxt = '基準未満'; judgeCls = 'cell-low'; }
+            else if (hasHigh) { judgeTxt = '基準超過'; judgeCls = 'cell-high'; }
+            else { judgeTxt = '適正'; judgeCls = 'cell-ok'; }
+          }
+
+          trHtml += '<tr class="' + rowCls + '">' +
+            '<td class="c-day">' + d + '</td>' +
+            '<td class="c-dow" style="color:' + wColor + ';font-weight:700;">' + wdays[dow] + '</td>' +
+            '<td class="c-slot ' + slotCls[0] + '">' + slots[0] + '</td>' +
+            '<td class="c-slot ' + slotCls[1] + '">' + slots[1] + '</td>' +
+            '<td class="c-slot ' + slotCls[2] + '">' + slots[2] + '</td>' +
+            '<td class="c-slot ' + slotCls[3] + '">' + slots[3] + '</td>' +
+            '<td class="c-slot ' + slotCls[4] + '">' + slots[4] + '</td>' +
+            '<td class="c-slot ' + slotCls[5] + '">' + slots[5] + '</td>' +
+            '<td class="c-judge ' + judgeCls + '">' + escHtml(judgeTxt) + '</td>' +
+            '<td>' + escHtml(staffs.join('・')) + '</td>' +
+            '<td class="c-memo">' + escHtml(memos.join(' ／ ')) + '</td>' +
+          '</tr>';
+        }
+
+        const avgStr = total > 0 ? (sum / total).toFixed(2) + ' mg/L' : '-';
+        return '<div class="report-page">' +
+          '<div class="report-title-bar">' +
+            '<span>【' + year + '年' + month + '月】 浴槽 残留塩素濃度 測定記録表</span>' +
+            '<span>浴室：' + escHtml(bath.name) + '</span>' +
+          '</div>' +
+          '<div class="report-meta-grid">' +
+            '<div class="report-meta-left">' +
+              '<div><strong>管理名：</strong>' + escHtml(appState.settings.facilityName) +
+                '　／　<strong>基準値：</strong>' + fmtVal(minV) + '〜' + fmtVal(maxV) + ' mg/L</div>' +
+              '<div><strong>月間集計：</strong>測定日数 ' + Object.keys(daysSeen).length + '日 ／ 延べ ' + total +
+                '回（適正 ' + ok + '回・基準外 ' + out + '回） ／ 平均 ' + avgStr + '</div>' +
+            '</div>' +
+            '<div class="report-stamp"><div class="report-stamp-head">管理者印</div><div class="report-stamp-box"></div></div>' +
+            '<div class="report-stamp"><div class="report-stamp-head">担当者印</div><div class="report-stamp-box"></div></div>' +
+          '</div>' +
+          '<table class="report-table">' +
+            '<colgroup>' +
+              '<col style="width:3.5%;">' +
+              '<col style="width:3.5%;">' +
+              '<col style="width:10.5%;">' +
+              '<col style="width:10.5%;">' +
+              '<col style="width:10.5%;">' +
+              '<col style="width:10.5%;">' +
+              '<col style="width:10.5%;">' +
+              '<col style="width:10.5%;">' +
+              '<col style="width:6.5%;">' +
+              '<col style="width:9.5%;">' +
+              '<col style="width:14%;">' +
+            '</colgroup>' +
+            '<thead>' +
+              '<tr>' +
+                '<th rowspan="2">日</th><th rowspan="2">曜</th>' +
+                '<th colspan="3" class="th-am-top">午前（時刻 / mg/L）</th>' +
+                '<th colspan="3" class="th-pm-top">午後（時刻 / mg/L）</th>' +
+                '<th rowspan="2">判定</th><th rowspan="2">測定者</th><th rowspan="2">備考</th>' +
+              '</tr>' +
+              '<tr>' +
+                '<th class="th-am-sub">入浴前</th><th class="th-am-sub">途中</th><th class="th-am-sub">入浴後</th>' +
+                '<th class="th-pm-sub">入浴前</th><th class="th-pm-sub">途中</th><th class="th-pm-sub">入浴後</th>' +
+              '</tr>' +
+            '</thead>' +
+            '<tbody>' + trHtml + '</tbody>' +
+          '</table>' +
+          '<div class="report-foot">' +
+            '<span>※単位：mg/L（基準値 ' + fmtVal(minV) + '〜' + fmtVal(maxV) + ' mg/L）　▼＝基準未満（低濃度）／ ▲＝基準超過（高濃度）</span>' +
+            '<span>出力日時：' + escHtml(appState.serverTime || '') + '</span>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    async function rebuildSheetForSelectedMonth() {
+      const btn = document.getElementById('rebuildSheetBtn');
+      btn.disabled = true;
+      btn.textContent = '🔄 更新中...';
+      try {
+        const res = await runGas('apiRebuildMonthSheets', [selectedMonth]);
+        appState = res.state;
+        renderCurrentView();
+        showToast(fmtYmLabel(selectedMonth) + ' のExcel/スプレッドシート用シートを最新化しました');
+      } catch (err) {
+        showToast('エラー: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🔄 シート最新化';
+      }
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
